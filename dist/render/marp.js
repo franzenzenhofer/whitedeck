@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { themeCss } from './css.js';
+import { withLogoFiles } from '../theme/logo-files.js';
+import { fileAssets } from './image-file.js';
 import { marpEnv } from './marp-env.js';
 import { toMarpMarkdown } from './marp-md.js';
 const execFileAsync = promisify(execFile);
@@ -19,7 +21,7 @@ export const runMarp = async (deck, outPath, extraArgs) => {
     try {
         const mdPath = join(workDir, 'deck.md');
         const themePath = join(workDir, 'keynote-white.css');
-        await writeFile(mdPath, toMarpMarkdown(deck));
+        await writeFile(mdPath, toMarpMarkdown(withLogoFiles(deck), fileAssets));
         await writeFile(themePath, themeCss());
         await execFileAsync(process.execPath, [
             marpBinary(),

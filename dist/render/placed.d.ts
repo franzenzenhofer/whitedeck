@@ -1,5 +1,6 @@
 import type { CellAlign, DeckBullet, DeckColumn } from '../parse/deck.js';
 import type { PtRect, PtText } from '../theme/scope.js';
+import type { ImageSizer } from './assets.js';
 export interface PlacedText {
     readonly kind: 'text';
     readonly box: PtText;
@@ -64,12 +65,12 @@ export interface PlacedTable {
 }
 export type Placed = PlacedText | PlacedBullets | PlacedNotes | PlacedImage | PlacedRect | PlacedPill | PlacedTable;
 /** Pixel size of a picture, or a loud error naming the file. */
-export declare const requireImageSize: (path: string) => {
+export declare const requireImageSize: (sizeOf: ImageSizer, path: string) => {
     w: number;
     h: number;
 };
 /** Contain-fit an image into a frame; a right-aligned fit keeps the right edge. */
-export declare const fitInto: (path: string, frame: PtRect, alignRight?: boolean) => PtRect;
+export declare const fitInto: (sizeOf: ImageSizer, path: string, frame: PtRect, alignRight?: boolean) => PtRect;
 export declare const text: (box: PtText, value: string) => PlacedText;
 /** The first link target in inline markdown: a picture links to where its data lives. */
 export declare const firstUrl: (value: string | undefined) => string | undefined;

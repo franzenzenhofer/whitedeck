@@ -1,7 +1,7 @@
-import matter from 'gray-matter';
 import { borderColor, isScopeLayout } from '../theme/scope.js';
 import { ALL_LAYOUT_IDS } from '../theme/white.js';
 import { DIRECTIVE_LINE, screenBlocks } from './blocks.js';
+import { splitFrontMatter } from './front-matter.js';
 import { DATA_FIELD, parseLogos, parseTable, parseTags, type DeckLogo, type DeckTable } from './data-fields.js';
 
 export type { CellAlign, DeckLogo, DeckTable } from './data-fields.js';
@@ -64,6 +64,8 @@ export interface DeckMeta {
   readonly author?: string;
   /** Image painted bottom-right on every slide. */
   readonly logo?: string;
+  /** `logo-url:` - where the logo links to (a link over the logo on every slide). */
+  readonly logoUrl?: string;
   /** `scope-title: one-line` - scope-layout headlines are sized to fit ONE line (min 30pt) instead of wrapping. */
   readonly scopeTitle?: 'one-line';
 }
@@ -332,7 +334,7 @@ const finalizeSlide = (slide: MutableSlide, isFirst: boolean): DeckSlide => {
    and the whole deck would collapse into one slide. Normalise before anything parses it. */
 export const parseDeck = (markdown: string): Deck => {
   const source = markdown.replace(/\r\n?/g, '\n');
-  const { data, content } = matter(source);
+  const { data, content } = splitFrontMatter(source);
   const screened = screenBlocks(content, source.split('\n').length - content.split('\n').length + 1);
   const blocks = screened.split(/^---$/m);
 
@@ -346,6 +348,7 @@ export const parseDeck = (markdown: string): Deck => {
     ...(typeof data['title'] === 'string' && { title: data['title'] }),
     ...(typeof data['author'] === 'string' && { author: data['author'] }),
     ...(typeof data['logo'] === 'string' && { logo: data['logo'] }),
+    ...(typeof data['logo-url'] === 'string' && { logoUrl: data['logo-url'] }),
     ...(data['scope-title'] === 'one-line' && { scopeTitle: 'one-line' as const }),
   };
   if (data['scope-title'] !== undefined && data['scope-title'] !== 'one-line') {

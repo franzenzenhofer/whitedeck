@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import logosJson from '../../assets/logos/logos.json' with { type: 'json' };
 
 /*
  * Built-in source logos for the `Logos:` line of a data slide. Files, licences and
@@ -16,14 +15,20 @@ export interface LogoEntry {
   readonly aspect: number;
 }
 
-const LOGO_DIR = fileURLToPath(new URL('../../assets/logos/', import.meta.url));
-
-export const LOGOS: readonly LogoEntry[] = JSON.parse(readFileSync(`${LOGO_DIR}logos.json`, 'utf8')) as LogoEntry[];
+export const LOGOS: readonly LogoEntry[] = logosJson as LogoEntry[];
 
 export const LOGO_IDS: readonly string[] = LOGOS.map((logo) => logo.id);
 
 /** The registry entry for `id` (case-insensitive), undefined when `id` is not built in. */
 export const builtInLogo = (id: string): LogoEntry | undefined => LOGOS.find((logo) => logo.id === id.toLowerCase());
 
-/** Absolute path of a built-in logo file. */
-export const logoPath = (entry: LogoEntry): string => `${LOGO_DIR}${entry.file}`;
+/* A built-in logo is named by this ref in the deck model; it is not a file path. The Node
+   renderers resolve it to the file under assets/logos (theme/logo-files.ts); the library entry
+   takes the picture from the images the caller hands in. */
+const BUILT_IN_PREFIX = 'whitedeck:logo/';
+
+export const builtInLogoRef = (entry: LogoEntry): string => `${BUILT_IN_PREFIX}${entry.id}`;
+
+/** The registry entry a built-in ref names; undefined for any other image ref. */
+export const builtInLogoOfRef = (ref: string): LogoEntry | undefined =>
+  ref.startsWith(BUILT_IN_PREFIX) ? LOGOS.find((logo) => logo.id === ref.slice(BUILT_IN_PREFIX.length)) : undefined;

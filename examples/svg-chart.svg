@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+  <text x="640" y="48" font-size="28" text-anchor="middle" fill="#111111">Clicks per day, weeks 1-8</text>
+  <line x1="120" y1="620" x2="1220" y2="620" stroke="#111111" stroke-width="2"/>
+  <line x1="120" y1="100" x2="120" y2="620" stroke="#111111" stroke-width="2"/>
+  <text x="104" y="626" font-size="20" text-anchor="end" fill="#111111">0</text>
+  <text x="104" y="366" font-size="20" text-anchor="end" fill="#111111">5,000</text>
+  <text x="104" y="106" font-size="20" text-anchor="end" fill="#111111">10,000</text>
+  <rect x="160" y="150" width="90" height="470" fill="#4f7a12"/>
+  <rect x="290" y="160" width="90" height="460" fill="#4f7a12"/>
+  <rect x="420" y="152" width="90" height="468" fill="#4f7a12"/>
+  <rect x="550" y="158" width="90" height="462" fill="#4f7a12"/>
+  <rect x="680" y="300" width="90" height="320" fill="#86b32d"/>
+  <rect x="810" y="296" width="90" height="324" fill="#86b32d"/>
+  <rect x="940" y="304" width="90" height="316" fill="#86b32d"/>
+  <rect x="1070" y="298" width="90" height="322" fill="#86b32d"/>
+  <text x="205" y="650" font-size="20" text-anchor="middle" fill="#111111">1</text>
+  <text x="335" y="650" font-size="20" text-anchor="middle" fill="#111111">2</text>
+  <text x="465" y="650" font-size="20" text-anchor="middle" fill="#111111">3</text>
+  <text x="595" y="650" font-size="20" text-anchor="middle" fill="#111111">4</text>
+  <text x="725" y="650" font-size="20" text-anchor="middle" fill="#111111">5</text>
+  <text x="855" y="650" font-size="20" text-anchor="middle" fill="#111111">6</text>
+  <text x="985" y="650" font-size="20" text-anchor="middle" fill="#111111">7</text>
+  <text x="1115" y="650" font-size="20" text-anchor="middle" fill="#111111">8</text>
+  <text x="670" y="696" font-size="20" text-anchor="middle" fill="#111111">Week (clicks per day: about 8,600 before, about 6,300 after)</text>
+</svg>

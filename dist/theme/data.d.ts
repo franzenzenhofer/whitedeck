@@ -46,7 +46,7 @@ export declare const DATA_CONCLUSION_MIN_PT = 24;
 export declare const DATA_BODY: PtRect;
 export declare const DATA_IMAGE_GAP = 36;
 export declare const DATA_TABLE: {
-    readonly sizePt: 24;
+    readonly sizePt: 32;
     readonly minPt: 24;
     readonly rowEm: 1.9;
     readonly lineEm: 1.15;

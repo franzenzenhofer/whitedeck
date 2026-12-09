@@ -51,7 +51,7 @@ Every image below is a page of [`docs/showcase/showcase.md`](docs/showcase/showc
 
 | Format | Engine | Notes |
 |--------|--------|-------|
-| `html` | [Marp CLI](https://github.com/marp-team/marp-cli) + generated Keynote-exact CSS theme | self-contained file |
+| `html` | [Marp CLI](https://github.com/marp-team/marp-cli) + generated Keynote-exact CSS theme | one HTML file (pictures as files next to it, or inlined by the library entry) |
 | `pdf`  | same render, printed via headless Chrome | one 16:9 page per slide |
 | `pptx` | [PptxGenJS](https://github.com/gitbrent/PptxGenJS), native OOXML | fully **editable**, exact EMU geometry |
 | `key`  | the pptx, imported and saved by the real Keynote.app, then reopened and checked | the verified pptx: clickable links, no theme dummy copy; the build throws on either (macOS only) |
@@ -235,6 +235,46 @@ title: Q3 Revenue Review
 Umlauts transliterate (`Über Größe` → `ueber-groesse`), slugs are capped at 60 characters
 on a word boundary. Override with `--name <base>` or `-o <dir>/<file>.<format>`. A deck with
 no title and no input file name (stdin) is an error, not a file called `deck`.
+
+## Library: slides without a file system (since 1.1.0)
+
+`whitedeck/render` runs the same generator as the command line (`parseDeck`, `toMarpMarkdown`,
+`themeCss`) with no `node:fs`, `node:path` or `node:child_process`, so it bundles for a Cloudflare
+Worker or a browser. [Marpit](https://marpit.marp.app/) (the engine inside marp-core and the Marp CLI)
+renders the slides. Pictures are handed in, not read from disk.
+
+```ts
+import { renderDeckSlides, slidesDocument } from 'whitedeck/render';
+
+const { html, css } = renderDeckSlides({
+  markdown,                                   // the deck, same format the CLI reads
+  images: {
+    'chart.svg': { svg: chartSvgText },       // SVG: size from width/height, else the viewBox
+    'shot.png': { bytes: pngBytes },          // PNG / JPEG: size from the bytes
+    'logo-x': { dataUri, width: 640, height: 200 },
+  },
+  brand: { logo: { bytes: logoPng }, url: 'https://www.example.com/' }, // logo bottom-right on every slide, linked to the URL
+  fonts: [{ family: 'Helvetica Neue', data: woff2Bytes, format: 'woff2', weight: 400 }], // @font-face with the data embedded
+});
+const page = slidesDocument({ html, css }); // one HTML page to print to PDF
+```
+
+- Result: `html` is `<div class="marpit">` with one `svg > foreignObject > section` per slide; `css` is the
+  Marpit base plus the whitedeck theme (plus the `@font-face` rules). The look, colours, link colour and
+  corner radius are unchanged; `fonts` only adds files.
+- A picture named in the markdown (`![](chart.svg)`) must be in `images` under that name; one that is not
+  is an error naming it. A `data:` or `https:` URL written in the markdown is used as it stands (a
+  `data:` picture still needs a readable size). Built-in logos (`Logos: gsc`) are the refs
+  `whitedeck:logo/<id>`: on Node, `builtInLogoImages()` returns them all; in a Worker pass only the ones used.
+- SVG goes through the same placement code as PNG and JPEG; `![](data:image/svg+xml,...)` also works on the
+  Keynote-geometry layouts (markdown-it refuses that link by default; this one kind is let through).
+- `brand.url` is the link target of the logo (also `logo-url:` in the front matter); whitedeck has no footer
+  slot, so the URL is not printed as text.
+- The CLI and the library are checked against each other for every example deck
+  (`src/library-equality.test.ts`): the slide HTML is identical after normalising heading ids, `lang` and
+  self-closing slashes, with each picture compared by the SHA-256 of its bytes. Bundle (minified, platform
+  `browser`, `src/library-bundle.test.ts`): 577.5 KB uncompressed, 183.0 KB gzip with Marpit; 148.4 KB, 48.7 KB gzip
+  without it. The pptx and key renderers still read files and are Node-only.
 
 ## For AI agents
 

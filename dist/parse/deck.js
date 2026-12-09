@@ -1,7 +1,7 @@
-import matter from 'gray-matter';
 import { borderColor, isScopeLayout } from '../theme/scope.js';
 import { ALL_LAYOUT_IDS } from '../theme/white.js';
 import { DIRECTIVE_LINE, screenBlocks } from './blocks.js';
+import { splitFrontMatter } from './front-matter.js';
 import { DATA_FIELD, parseLogos, parseTable, parseTags } from './data-fields.js';
 /* A slide may override the theme background - used for context slides that must read
    as a different kind of slide (a client's own question, a section marker). Keynote
@@ -255,7 +255,7 @@ const finalizeSlide = (slide, isFirst) => {
    and the whole deck would collapse into one slide. Normalise before anything parses it. */
 export const parseDeck = (markdown) => {
     const source = markdown.replace(/\r\n?/g, '\n');
-    const { data, content } = matter(source);
+    const { data, content } = splitFrontMatter(source);
     const screened = screenBlocks(content, source.split('\n').length - content.split('\n').length + 1);
     const blocks = screened.split(/^---$/m);
     const slides = blocks.map((block, index) => {
@@ -268,6 +268,7 @@ export const parseDeck = (markdown) => {
         ...(typeof data['title'] === 'string' && { title: data['title'] }),
         ...(typeof data['author'] === 'string' && { author: data['author'] }),
         ...(typeof data['logo'] === 'string' && { logo: data['logo'] }),
+        ...(typeof data['logo-url'] === 'string' && { logoUrl: data['logo-url'] }),
         ...(data['scope-title'] === 'one-line' && { scopeTitle: 'one-line' }),
     };
     if (data['scope-title'] !== undefined && data['scope-title'] !== 'one-line') {

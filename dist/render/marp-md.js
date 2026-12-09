@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
 import { inlineToHtml, inlineVisibleText } from '../parse/inline.js';
 import { isCustomLayout } from '../theme/scope.js';
 import { layoutOf } from '../theme/white.js';
@@ -124,17 +122,8 @@ const DRIVE = /^[A-Za-z]:$/;
 export const imageUrlPath = (abs, separator) => `/${abs.split(separator).filter((part) => part !== '').map((part) => (DRIVE.test(part) ? part : encodeURIComponent(part))).join('/')}`
     .replaceAll('(', '%28')
     .replaceAll(')', '%29');
-/* Marp copies the markdown into a temp dir, so relative image paths must be
-   resolved against the build cwd (the deck's directory). A missing image file
-   fails the build loudly instead of shipping a blank slide. */
-const marpImageRef = (image) => {
-    if (/^(https?:|data:)/i.test(image))
-        return image;
-    const abs = resolve(image);
-    if (!existsSync(abs))
-        throw new Error(`image not found: ${image} (resolved to ${abs})`);
-    return imageUrlPath(abs, sep);
-};
+/** A reference Marp can load without a file: a URL or an inline data URI. */
+export const isInlineImageRef = (ref) => /^(https?:|data:)/i.test(ref);
 /* Custom layouts are one raw-HTML block with inline geometry; the logo of a
    Keynote-geometry slide is the same kind of block. Both are separated from
    the markdown around them by blank lines (CommonMark raw-HTML block rule). */
@@ -144,19 +133,19 @@ const backgroundBlock = (slide) => slide.background === undefined ? [] : ['', '<
 /* Marp turns an HTML comment that is not a directive into the slide's presenter notes
    (https://marpit.marp.app/usage?id=presenter-notes) - the same notes the pptx carries. */
 const notesBlock = (slide) => slide.notes === undefined ? [] : ['', `<!-- ${slide.notes.replaceAll('--', '- -')} -->`, ''];
-const customBlock = (slide, meta) => [
+const customBlock = (slide, meta, assets) => [
     `<!-- _class: ${slide.layout} -->`,
     ...backgroundBlock(slide),
     '',
-    placedToHtml(placeCustomSlide(slide, meta), marpImageRef),
+    placedToHtml(placeCustomSlide(slide, meta, assets.sizeOf), assets.src),
     '',
     ...notesBlock(slide),
 ];
-const logoBlock = (meta) => meta.logo === undefined ? [] : ['', placedToHtml(placeLogo(meta), marpImageRef), ''];
-const slideMarkdown = (slide, meta) => {
+const logoBlock = (meta, assets) => meta.logo === undefined ? [] : ['', placedToHtml(placeLogo(meta, assets.sizeOf), assets.src), ''];
+const slideMarkdown = (slide, meta, assets) => {
     if (isCustomLayout(slide.layout))
-        return customBlock(slide, meta).join('\n');
-    const lines = [`<!-- _class: ${slide.layout} -->`, ...logoBlock(meta), ...notesBlock(slide)];
+        return customBlock(slide, meta, assets).join('\n');
+    const lines = [`<!-- _class: ${slide.layout} -->`, ...logoBlock(meta, assets), ...notesBlock(slide)];
     lines.push(...backgroundBlock(slide));
     if (slide.title !== undefined) {
         const title = titleLine(slide);
@@ -175,7 +164,7 @@ const slideMarkdown = (slide, meta) => {
     if (slide.subtitle !== undefined)
         lines.push(`## ${asMarkdownText(slide.subtitle)}`);
     for (const image of slide.images)
-        lines.push(`![](${marpImageRef(image.path)})`);
+        lines.push(`![](${assets.src(image.path)})`);
     const bodyStyle = bodyStyleTag(slide);
     if (bodyStyle !== undefined)
         lines.push('', bodyStyle, '');
@@ -190,7 +179,7 @@ const slideMarkdown = (slide, meta) => {
     return lines.join('\n');
 };
 /** Emit canonical Marp markdown so the theme's DOM mapping is deterministic. */
-export const toMarpMarkdown = (deck) => {
+export const toMarpMarkdown = (deck, assets) => {
     const frontMatter = [
         '---',
         'marp: true',
@@ -199,6 +188,6 @@ export const toMarpMarkdown = (deck) => {
         ...(deck.meta.author !== undefined ? [`author: ${JSON.stringify(deck.meta.author)}`] : []),
         '---',
     ];
-    const slides = deck.slides.map((slide) => slideMarkdown(slide, deck.meta));
+    const slides = deck.slides.map((slide) => slideMarkdown(slide, deck.meta, assets));
     return [frontMatter.join('\n'), slides.join('\n\n---\n\n')].join('\n\n') + '\n';
 };

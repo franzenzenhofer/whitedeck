@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { parseDeck } from '../parse/deck.js';
 import { parseInline, styledRuns } from '../parse/inline.js';
 import { COMPARE, compareLabelBar, compareNotes, LOGO, SCOPE_TITLE, SHOT_FRAME, SHOT_NOTES, SHOT_SIDE, type PtRect } from '../theme/scope.js';
+import { fileAssets } from './image-file.js';
 const SCOPE_TITLE_PT = SCOPE_TITLE.sizePt;
 import { placeCustomSlide } from './scope-layout.js';
 import { solidPngBytes, solidPngDims } from './solid-png.js';
-import { jpegSize, pngSize } from './geometry.js';
+import { jpegSize, pngSize } from './image-file.js';
 
 const SCOPE_MD = [
   '---',
@@ -72,7 +73,7 @@ describe('parser: image attributes, fields and inline runs', () => {
 describe('placeCustomSlide geometry (points, measured on the reference deck)', () => {
   it('spans one label bar over consecutive equal labels and puts notes right of the columns', () => {
     const deck = parseDeck(SCOPE_MD);
-    const placed = placeCustomSlide(deck.slides[0]!, deck.meta);
+    const placed = placeCustomSlide(deck.slides[0]!, deck.meta, fileAssets.sizeOf);
     const bars = placed.filter((p) => p.kind === 'rect' && p.fill === '#00a1ff');
     expect(bars.map((b) => (b.kind === 'rect' ? b.rect : undefined))).toEqual([compareLabelBar(0, 1), compareLabelBar(2, 2)]);
     const images = placed.filter((p) => p.kind === 'image');
@@ -106,11 +107,11 @@ describe('placeCustomSlide geometry (points, measured on the reference deck)', (
       '- one',
     ].join('\n');
     const deck = parseDeck(md);
-    const shot = placeCustomSlide(deck.slides[0]!, deck.meta).find((p) => p.kind === 'image');
+    const shot = placeCustomSlide(deck.slides[0]!, deck.meta, fileAssets.sizeOf).find((p) => p.kind === 'image');
     if (shot?.kind !== 'image') throw new Error('no image');
     expect(shot.rect.x + shot.rect.w / 2).toBeCloseTo(SHOT_FRAME.x + SHOT_FRAME.w / 2, 1);
     expect(shot.rect.h).toBeLessThanOrEqual(SHOT_FRAME.h);
-    const title = placeCustomSlide(deck.slides[1]!, deck.meta).find((p) => p.kind === 'text');
+    const title = placeCustomSlide(deck.slides[1]!, deck.meta, fileAssets.sizeOf).find((p) => p.kind === 'text');
     if (title?.kind !== 'text') throw new Error('no title');
     expect(title.box.sizePt).toBeLessThan(112);
     expect(title.box.sizePt).toBeGreaterThanOrEqual(60);
@@ -136,19 +137,19 @@ describe('placeCustomSlide geometry (points, measured on the reference deck)', (
 
   it('shrinks a long notes block to fit, and refuses one that does not fit even at 20pt', () => {
     const fits = parseDeck(shotNotesMd([LONG_LINE]));
-    const notes = placeCustomSlide(fits.slides[0]!, fits.meta).find((p) => p.kind === 'notes');
+    const notes = placeCustomSlide(fits.slides[0]!, fits.meta, fileAssets.sizeOf).find((p) => p.kind === 'notes');
     if (notes?.kind !== 'notes') throw new Error('no notes');
     expect(notes.sizePt).toBeLessThan(34.4);
     expect(notes.sizePt).toBeGreaterThanOrEqual(20);
     /* the paragraph gap shrinks with the text: 30pt at 34.4pt */
     expect(notes.gapPt).toBeCloseTo((30 * notes.sizePt) / 34.4, 5);
     const short = parseDeck(shotNotesMd(['ok']));
-    const full = placeCustomSlide(short.slides[0]!, short.meta).find((p) => p.kind === 'notes');
+    const full = placeCustomSlide(short.slides[0]!, short.meta, fileAssets.sizeOf).find((p) => p.kind === 'notes');
     expect(full?.kind === 'notes' && full.sizePt).toBe(34.4);
     expect(full?.kind === 'notes' && full.gapPt).toBe(30);
 
     const overflows = parseDeck(shotNotesMd([LONG_LINE, LONG_LINE, LONG_LINE, LONG_LINE]));
-    expect(() => placeCustomSlide(overflows.slides[0]!, overflows.meta)).toThrow(/slide "GSC Inspect URL": notes block does not fit .* even at 20pt/);
+    expect(() => placeCustomSlide(overflows.slides[0]!, overflows.meta, fileAssets.sizeOf)).toThrow(/slide "GSC Inspect URL": notes block does not fit .* even at 20pt/);
   });
 });
 
@@ -174,7 +175,7 @@ describe('scope-shot-side: a large side shot with the notes under it', () => {
 
   it('gives the side shot about a third of the slide, beside the main shot, notes below it, nothing on the caption', () => {
     const deck = parseDeck(sideMd('GSC Inspect URL'));
-    const placed = placeCustomSlide(deck.slides[0]!, deck.meta);
+    const placed = placeCustomSlide(deck.slides[0]!, deck.meta, fileAssets.sizeOf);
     const imgs = placed.filter((p) => p.kind === 'image' && p.border !== undefined);
     expect(imgs).toHaveLength(2);
     const [main, side] = imgs.map((p) => (p.kind === 'image' ? p.rect : undefined)) as [PtRect, PtRect];
@@ -193,7 +194,7 @@ describe('scope-shot-side: a large side shot with the notes under it', () => {
   it('keeps a 75-character headline on one line, takes exactly two images and refuses notes that cannot fit', () => {
     const title = 'München wohnung-kaufen - Rich Results Test - 31 Oct 2026 15:44 UTC - 1 of 2';
     const deck = parseDeck(sideMd(title));
-    const head = placeCustomSlide(deck.slides[0]!, deck.meta).find((p) => p.kind === 'text' && p.text === title);
+    const head = placeCustomSlide(deck.slides[0]!, deck.meta, fileAssets.sizeOf).find((p) => p.kind === 'text' && p.text === title);
     if (head?.kind !== 'text') throw new Error('no title');
     /* one line: the estimated width at the fitted size is inside the box, and the size is a readable headline */
     expect(title.length * head.box.sizePt * 0.48).toBeLessThanOrEqual(head.box.w);
@@ -201,7 +202,7 @@ describe('scope-shot-side: a large side shot with the notes under it', () => {
     expect(() => parseDeck('<!-- _class: scope-shot-side -->\n\nScope: x\n\n![](a.png)')).toThrow(/scope-shot-side takes exactly two images/);
     const long = 'partner badge (Intrepid) not rendered: image on legacy.asi-reisen.de blocked by robots.txt';
     const over = parseDeck(sideMd('t', [long, long, long, long, long]));
-    expect(() => placeCustomSlide(over.slides[0]!, over.meta)).toThrow(/notes block does not fit/);
+    expect(() => placeCustomSlide(over.slides[0]!, over.meta, fileAssets.sizeOf)).toThrow(/notes block does not fit/);
   });
 });
 
@@ -210,7 +211,7 @@ describe('scope-title: one-line', () => {
     ['---', fm, '---', '', '<!-- _class: scope-shot -->', '', 'Scope: x', '', `# ${title}`, '', '![](examples/scope/gsc.png)'].join('\n');
   const titleOf = (src: string, title: string) => {
     const deck = parseDeck(src);
-    const t = placeCustomSlide(deck.slides[0]!, deck.meta).find((p) => p.kind === 'text' && p.text === title);
+    const t = placeCustomSlide(deck.slides[0]!, deck.meta, fileAssets.sizeOf).find((p) => p.kind === 'text' && p.text === title);
     if (t?.kind !== 'text') throw new Error('no title');
     return t.box;
   };
@@ -231,7 +232,7 @@ describe('scope-title: one-line', () => {
     expect(titleOf(md('GSC Inspect URL'), 'GSC Inspect URL').sizePt).toBe(SCOPE_TITLE_PT);
     const long = 'x'.repeat(140);
     const deck = parseDeck(md(long));
-    expect(() => placeCustomSlide(deck.slides[0]!, deck.meta)).toThrow(/one line \(min 30pt\)/);
+    expect(() => placeCustomSlide(deck.slides[0]!, deck.meta, fileAssets.sizeOf)).toThrow(/one line \(min 30pt\)/);
     expect(() => parseDeck(md('t', 'scope-title: two'))).toThrow(/Unknown scope-title/);
   });
 });

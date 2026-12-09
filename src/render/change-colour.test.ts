@@ -3,6 +3,7 @@ import { parseDeck } from '../parse/deck.js';
 import { DATA_CHANGE } from '../theme/data.js';
 import { colourChanges } from './change-colour.js';
 import { placeCustomSlide } from './scope-layout.js';
+import { fileAssets } from './image-file.js';
 
 const { negative: RED, positive: GREEN, same: GREY } = DATA_CHANGE;
 
@@ -28,7 +29,7 @@ describe('table change values are coloured: red down, green up, grey about the s
     const md = '# GA4: sessions\nConclusion: 1,000 of 2,000 sessions\n| change | x |\n| --- | --- |\n| -11.6 % | a |';
     const slide = parseDeck(md).slides[0];
     if (slide === undefined) throw new Error('no slide');
-    const table = placeCustomSlide(slide, {}).find((p) => p.kind === 'table');
+    const table = placeCustomSlide(slide, {}, fileAssets.sizeOf).find((p) => p.kind === 'table');
     if (table?.kind !== 'table') throw new Error('no table');
     expect(table.header).toEqual(['change', 'x']);
     expect(table.rows).toEqual([[`[-11.6 %]{${RED}}`, 'a']]);

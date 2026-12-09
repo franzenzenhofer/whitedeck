@@ -25,6 +25,11 @@ npm run typecheck && npm run lint && npm run test && npm run build
   `<!-- _class: layout-id -->` picks a layout, heuristics otherwise.
 - `src/render/css.ts` - white.json to Marp theme CSS (HTML/PDF path).
 - `src/render/html.ts` / `pdf.ts` - spawn the real Marp CLI (`src/render/marp.ts`).
+- `src/library.ts` (`whitedeck/render`) - the file-system-free entry: `renderDeckSlides` runs the same
+  generator with Marpit instead of the Marp CLI, pictures passed in (`library-images.ts`), fonts as data
+  (`library-fonts.ts`). It must never import `node:*`: `src/library-bundle.test.ts` bundles it for the browser
+  platform and fails on a built-in. Node-only file access lives in `src/render/image-file.ts` and
+  `src/theme/logo-files.ts`; the generator asks for picture sizes and URLs through `src/render/assets.ts`.
 - `src/render/pptx.ts` - native editable OOXML via PptxGenJS, exact EMU geometry.
 - `src/render/key.ts` - native .key via AppleScript driving Keynote.app (macOS only; runs in the
   background, closes its documents, quits Keynote again if whitedeck launched it).

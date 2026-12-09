@@ -10,5 +10,6 @@ export declare const LOGOS: readonly LogoEntry[];
 export declare const LOGO_IDS: readonly string[];
 /** The registry entry for `id` (case-insensitive), undefined when `id` is not built in. */
 export declare const builtInLogo: (id: string) => LogoEntry | undefined;
-/** Absolute path of a built-in logo file. */
-export declare const logoPath: (entry: LogoEntry) => string;
+export declare const builtInLogoRef: (entry: LogoEntry) => string;
+/** The registry entry a built-in ref names; undefined for any other image ref. */
+export declare const builtInLogoOfRef: (ref: string) => LogoEntry | undefined;

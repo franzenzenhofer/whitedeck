@@ -29,15 +29,16 @@ import {
 } from '../theme/scope.js';
 import { inlineVisibleText } from '../parse/inline.js';
 import { fittedNotesSizePt, fittedSizePt, notesHeightPt, scaledGapPt } from './fit.js';
+import type { ImageSizer } from './assets.js';
 import { placeDataSlide } from './data-layout.js';
 import { firstUrl, fitInto, text, type Placed, type PlacedBullets, type PlacedImage, type PlacedText } from './placed.js';
 
 export type { Placed, PlacedBullets, PlacedImage, PlacedNotes, PlacedPill, PlacedRect, PlacedTable, PlacedText } from './placed.js';
 
-const image = (img: DeckImage, frame: PtRect, url?: string): PlacedImage => ({
+const image = (sizeOf: ImageSizer, img: DeckImage, frame: PtRect, url?: string): PlacedImage => ({
   kind: 'image',
   path: img.path,
-  rect: fitInto(img.path, frame),
+  rect: fitInto(sizeOf, img.path, frame),
   ...(img.border !== undefined && { border: img.border }),
   ...(url !== undefined && { url }),
 });
@@ -51,8 +52,10 @@ const fittedTitle = (box: PtText, value: string): PlacedText =>
     value,
   );
 
-const logo = (meta: DeckMeta): Placed[] =>
-  meta.logo === undefined ? [] : [{ kind: 'image', path: meta.logo, rect: fitInto(meta.logo, LOGO) }];
+const logo = (meta: DeckMeta, sizeOf: ImageSizer): Placed[] =>
+  meta.logo === undefined
+    ? []
+    : [{ kind: 'image', path: meta.logo, rect: fitInto(sizeOf, meta.logo, LOGO), ...(meta.logoUrl !== undefined && { url: meta.logoUrl }) }];
 
 /* scope-title: one-line - the largest size (0.1pt steps, never above the layout size) at which the headline is
    ONE line by the shared glyph estimate; a headline that would need less than 30pt is a build error, not a wrap. */
@@ -69,11 +72,11 @@ const oneLineTitle = (box: PtText, value: string): PlacedText => {
   return text({ ...box, sizePt: size }, value);
 };
 
-const header = (slide: DeckSlide, meta: DeckMeta): Placed[] => [
+const header = (slide: DeckSlide, meta: DeckMeta, sizeOf: ImageSizer): Placed[] => [
   text(SCOPE_TEXT, `**${SCOPE_LABEL}** ${slide.scope ?? ''}`),
   ...(slide.tool === undefined
     ? []
-    : [{ kind: 'image', path: slide.tool, rect: fitInto(slide.tool, TOOL_LOGO, true) } as PlacedImage]),
+    : [{ kind: 'image', path: slide.tool, rect: fitInto(sizeOf, slide.tool, TOOL_LOGO, true) } as PlacedImage]),
   { kind: 'rect', rect: HEADER_RULE, fill: BLACK },
   ...(slide.title === undefined
     ? []
@@ -126,34 +129,34 @@ const notes = (box: PtRect, sizePt: number, columns: readonly DeckColumn[] | und
   return [{ kind: 'notes', box, sizePt: fit, gapPt, columns }];
 };
 
-const scopeShot = (slide: DeckSlide): Placed[] => {
+const scopeShot = (slide: DeckSlide, sizeOf: ImageSizer): Placed[] => {
   const only = slide.images[0];
   if (only === undefined) throw new Error('scope-shot needs one image');
-  return [image(only, SHOT_FRAME, firstUrl(slide.caption) ?? firstUrl(slide.scope))];
+  return [image(sizeOf, only, SHOT_FRAME, firstUrl(slide.caption) ?? firstUrl(slide.scope))];
 };
 
-const scopeCompare = (slide: DeckSlide): Placed[] => [
+const scopeCompare = (slide: DeckSlide, sizeOf: ImageSizer): Placed[] => [
   ...labelBars(slide.images),
-  ...slide.images.map((img, index) => image(img, compareColumn(index), firstUrl(slide.scope))),
+  ...slide.images.map((img, index) => image(sizeOf, img, compareColumn(index), firstUrl(slide.scope))),
   ...notes(compareNotes(slide.images.length), COMPARE.notesSizePt, slide.columns),
 ];
 
-const scopeShotNotes = (slide: DeckSlide, geo: typeof SHOT_NOTES | typeof SHOT_SIDE = SHOT_NOTES): Placed[] => {
+const scopeShotNotes = (slide: DeckSlide, sizeOf: ImageSizer, geo: typeof SHOT_NOTES | typeof SHOT_SIDE = SHOT_NOTES): Placed[] => {
   const [main, side] = slide.images;
   if (main === undefined || side === undefined) throw new Error(`${slide.layout} needs two images`);
   const url = firstUrl(slide.caption) ?? firstUrl(slide.scope);
   return [
-    image(main, geo.main, url),
-    image(side, geo.side, url),
+    image(sizeOf, main, geo.main, url),
+    image(sizeOf, side, geo.side, url),
     ...notes(geo.notes, geo.notesSizePt, slide.columns),
   ];
 };
 
-const scopeBody = (slide: DeckSlide): Placed[] => {
-  if (slide.layout === 'scope-shot') return scopeShot(slide);
-  if (slide.layout === 'scope-compare') return scopeCompare(slide);
-  if (slide.layout === 'scope-shot-side') return scopeShotNotes(slide, SHOT_SIDE);
-  return scopeShotNotes(slide);
+const scopeBody = (slide: DeckSlide, sizeOf: ImageSizer): Placed[] => {
+  if (slide.layout === 'scope-shot') return scopeShot(slide, sizeOf);
+  if (slide.layout === 'scope-compare') return scopeCompare(slide, sizeOf);
+  if (slide.layout === 'scope-shot-side') return scopeShotNotes(slide, sizeOf, SHOT_SIDE);
+  return scopeShotNotes(slide, sizeOf);
 };
 
 const titleLeft = (slide: DeckSlide): Placed[] => [
@@ -193,12 +196,12 @@ const leftBody = (slide: DeckSlide): Placed[] => {
  * Paint list of a custom (scope / left) layout slide. Throws for any other
  * layout - callers branch on `isCustomLayout` first.
  */
-export const placeCustomSlide = (slide: DeckSlide, meta: DeckMeta): Placed[] => {
+export const placeCustomSlide = (slide: DeckSlide, meta: DeckMeta, sizeOf: ImageSizer): Placed[] => {
   if (!isCustomLayout(slide.layout)) throw new Error(`${slide.layout} is not a custom layout`);
   try {
-    if (slide.layout === DATA_LAYOUT_ID) return [...placeDataSlide(slide), ...logo(meta)];
-    if (isScopeLayout(slide.layout)) return [...header(slide, meta), ...scopeBody(slide), ...caption(slide), ...logo(meta)];
-    return [...leftBody(slide), ...logo(meta)];
+    if (slide.layout === DATA_LAYOUT_ID) return [...placeDataSlide(slide, sizeOf), ...logo(meta, sizeOf)];
+    if (isScopeLayout(slide.layout)) return [...header(slide, meta, sizeOf), ...scopeBody(slide, sizeOf), ...caption(slide), ...logo(meta, sizeOf)];
+    return [...leftBody(slide), ...logo(meta, sizeOf)];
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`slide "${slide.title ?? slide.layout}": ${message}`);
@@ -206,6 +209,6 @@ export const placeCustomSlide = (slide: DeckSlide, meta: DeckMeta): Placed[] => 
 };
 
 /** The logo alone - painted on the Keynote-geometry layouts too. */
-export const placeLogo = (meta: DeckMeta): Placed[] => logo(meta);
+export const placeLogo = (meta: DeckMeta, sizeOf: ImageSizer): Placed[] => logo(meta, sizeOf);
 
 export const NOTE_STYLE = NOTES;

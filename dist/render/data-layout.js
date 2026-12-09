@@ -38,8 +38,8 @@ const logoHeight = (logo, aspect) => {
         return DATA_LOGO.iconH;
     return aspect < DATA_LOGO.stackedAspect ? DATA_LOGO.stackedH : DATA_LOGO.wordmarkH;
 };
-const logoItem = (logo) => {
-    const size = requireImageSize(logo.path);
+const logoItem = (logo, sizeOf) => {
+    const size = requireImageSize(sizeOf, logo.path);
     const h = logoHeight(logo, size.w / size.h);
     const imageW = (h * size.w) / size.h;
     const labelW = logo.label === undefined ? 0 : textWidth(logo.label, DATA_LOGO.labelSizePt, DATA_LOGO.glyphEm);
@@ -59,8 +59,8 @@ const logoItem = (logo) => {
     };
 };
 /** Tags then logos, right-aligned at the margin; returns the placements and the row's left edge. */
-const cluster = (slide) => {
-    const items = [...(slide.tags ?? []).map(pillItem), ...(slide.logos ?? []).map(logoItem)];
+const cluster = (slide, sizeOf) => {
+    const items = [...(slide.tags ?? []).map(pillItem), ...(slide.logos ?? []).map((logo) => logoItem(logo, sizeOf))];
     const total = items.reduce((sum, item) => sum + item.w, 0) + Math.max(items.length - 1, 0) * DATA_CLUSTER.gap;
     let x = DATA_CLUSTER.right - total;
     const left = x;
@@ -104,8 +104,8 @@ const contextLines = (value) => {
     return lines;
 };
 /** Paint list of a data slide (without the deck logo). */
-export const placeDataSlide = (slide) => {
-    const row = cluster(slide);
+export const placeDataSlide = (slide, sizeOf) => {
+    const row = cluster(slide, sizeOf);
     const conclusion = slide.conclusion ?? '';
     const lines = slide.context === undefined ? 1 : contextLines(slide.context);
     const shift = (lines - 1) * DATA_CONTEXT_LINE_PT;
@@ -115,7 +115,7 @@ export const placeDataSlide = (slide) => {
         ...row.placed,
         ...(slide.context === undefined ? [] : [text({ ...DATA_CONTEXT, h: lines * DATA_CONTEXT_LINE_PT }, slide.context)]),
         text(fitText({ ...DATA_CONCLUSION, y: DATA_CONCLUSION.y + shift }, conclusion, DATA_CONCLUSION_MIN_PT, 'conclusion'), conclusion),
-        ...evidence(slide, band),
+        ...evidence(slide, band, sizeOf),
         ...(slide.source === undefined ? [] : [text(fitText(DATA_SOURCE, slide.source, 16, 'source line'), slide.source)]),
     ];
 };

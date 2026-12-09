@@ -1,16 +1,15 @@
 import { parseInline } from '../parse/inline.js';
-import { imageSize } from './geometry.js';
 /** Pixel size of a picture, or a loud error naming the file. */
-export const requireImageSize = (path) => {
-    const size = imageSize(path);
+export const requireImageSize = (sizeOf, path) => {
+    const size = sizeOf(path);
     if (size === undefined || size.w === 0 || size.h === 0) {
-        throw new Error(`image is not a readable PNG or JPEG: ${path}`);
+        throw new Error(`image is not a readable PNG, JPEG or SVG with a size: ${path.length > 120 ? `${path.slice(0, 120)}...` : path}`);
     }
     return size;
 };
 /** Contain-fit an image into a frame; a right-aligned fit keeps the right edge. */
-export const fitInto = (path, frame, alignRight = false) => {
-    const size = requireImageSize(path);
+export const fitInto = (sizeOf, path, frame, alignRight = false) => {
+    const size = requireImageSize(sizeOf, path);
     const scale = Math.min(frame.w / size.w, frame.h / size.h);
     const w = size.w * scale;
     const h = size.h * scale;

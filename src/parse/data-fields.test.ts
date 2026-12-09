@@ -38,10 +38,10 @@ describe('data slide fields', () => {
     expect(first(DATA)?.layout).toBe('data');
   });
 
-  it('resolves built-in logos to bundled files, icons with their label, wordmarks without', () => {
+  it('names built-in logos by ref (the Node renderers resolve it to the bundled file), icons with their label, wordmarks without', () => {
     const logos = first(DATA)?.logos ?? [];
     expect(logos.map((l) => l.label)).toEqual([undefined, 'Google Search', 'Ads', 'My tool']);
-    expect(logos[0]?.path).toMatch(/assets\/logos\/gsc\.png$/);
+    expect(logos[0]?.path).toBe('whitedeck:logo/gsc');
     expect(logos[3]?.path).toBe('examples/scope/gsc.png');
   });
 

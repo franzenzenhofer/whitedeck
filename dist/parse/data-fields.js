@@ -1,4 +1,4 @@
-import { builtInLogo, LOGO_IDS, logoPath } from '../theme/logos.js';
+import { builtInLogo, builtInLogoRef, LOGO_IDS } from '../theme/logos.js';
 export const DATA_FIELD = /^(Tags|Logos|Context|Conclusion|Notes):\s*(.*)$/;
 const LIST_SEPARATOR = '|';
 const listItems = (field, value) => {
@@ -17,7 +17,7 @@ const parseLogo = (item) => {
     const known = builtInLogo(ref);
     if (known !== undefined) {
         const shown = label ?? (known.kind === 'icon' ? known.label : undefined);
-        return { path: logoPath(known), ...(shown !== undefined && shown !== '' && { label: shown }) };
+        return { path: builtInLogoRef(known), ...(shown !== undefined && shown !== '' && { label: shown }) };
     }
     if (!/[./\\]/.test(ref)) {
         throw new Error(`Logos: unknown logo "${ref}". Built in: ${LOGO_IDS.join(', ')}; or give an image path`);

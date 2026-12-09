@@ -5,6 +5,8 @@ export { planBuild, unavailability, skipLine, FormatUnavailableError } from './c
 export { machineFacts, findBrowser } from './env/facts.js';
 export { deckFileBase, slugify, checkedBaseName } from './name.js';
 export { themeCss } from './render/css.js';
+export { renderDeckSlides, slidesDocument } from './library.js';
+export { builtInLogoImages } from './theme/logo-files.js';
 export { renderHtml } from './render/html.js';
 export { renderPdf } from './render/pdf.js';
 export { renderPptx } from './render/pptx.js';

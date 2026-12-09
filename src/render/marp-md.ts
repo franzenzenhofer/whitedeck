@@ -1,9 +1,8 @@
-import { existsSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
 import type { Deck, DeckBullet, DeckMeta, DeckSlide } from '../parse/deck.js';
 import { inlineToHtml, inlineVisibleText } from '../parse/inline.js';
 import { isCustomLayout } from '../theme/scope.js';
 import { layoutOf } from '../theme/white.js';
+import type { ImageAssets } from './assets.js';
 import { placedToHtml } from './scope-html.js';
 import { placeCustomSlide, placeLogo } from './scope-layout.js';
 
@@ -145,15 +144,8 @@ export const imageUrlPath = (abs: string, separator: string): string =>
     .replaceAll('(', '%28')
     .replaceAll(')', '%29');
 
-/* Marp copies the markdown into a temp dir, so relative image paths must be
-   resolved against the build cwd (the deck's directory). A missing image file
-   fails the build loudly instead of shipping a blank slide. */
-const marpImageRef = (image: string): string => {
-  if (/^(https?:|data:)/i.test(image)) return image;
-  const abs = resolve(image);
-  if (!existsSync(abs)) throw new Error(`image not found: ${image} (resolved to ${abs})`);
-  return imageUrlPath(abs, sep);
-};
+/** A reference Marp can load without a file: a URL or an inline data URI. */
+export const isInlineImageRef = (ref: string): boolean => /^(https?:|data:)/i.test(ref);
 
 /* Custom layouts are one raw-HTML block with inline geometry; the logo of a
    Keynote-geometry slide is the same kind of block. Both are separated from
@@ -168,21 +160,21 @@ const backgroundBlock = (slide: DeckSlide): string[] =>
 const notesBlock = (slide: DeckSlide): string[] =>
   slide.notes === undefined ? [] : ['', `<!-- ${slide.notes.replaceAll('--', '- -')} -->`, ''];
 
-const customBlock = (slide: DeckSlide, meta: DeckMeta): string[] => [
+const customBlock = (slide: DeckSlide, meta: DeckMeta, assets: ImageAssets): string[] => [
   `<!-- _class: ${slide.layout} -->`,
   ...backgroundBlock(slide),
   '',
-  placedToHtml(placeCustomSlide(slide, meta), marpImageRef),
+  placedToHtml(placeCustomSlide(slide, meta, assets.sizeOf), assets.src),
   '',
   ...notesBlock(slide),
 ];
 
-const logoBlock = (meta: DeckMeta): string[] =>
-  meta.logo === undefined ? [] : ['', placedToHtml(placeLogo(meta), marpImageRef), ''];
+const logoBlock = (meta: DeckMeta, assets: ImageAssets): string[] =>
+  meta.logo === undefined ? [] : ['', placedToHtml(placeLogo(meta, assets.sizeOf), assets.src), ''];
 
-const slideMarkdown = (slide: DeckSlide, meta: DeckMeta): string => {
-  if (isCustomLayout(slide.layout)) return customBlock(slide, meta).join('\n');
-  const lines: string[] = [`<!-- _class: ${slide.layout} -->`, ...logoBlock(meta), ...notesBlock(slide)];
+const slideMarkdown = (slide: DeckSlide, meta: DeckMeta, assets: ImageAssets): string => {
+  if (isCustomLayout(slide.layout)) return customBlock(slide, meta, assets).join('\n');
+  const lines: string[] = [`<!-- _class: ${slide.layout} -->`, ...logoBlock(meta, assets), ...notesBlock(slide)];
   lines.push(...backgroundBlock(slide));
   if (slide.title !== undefined) {
     const title = titleLine(slide);
@@ -197,7 +189,7 @@ const slideMarkdown = (slide: DeckSlide, meta: DeckMeta): string => {
     return lines.join('\n');
   }
   if (slide.subtitle !== undefined) lines.push(`## ${asMarkdownText(slide.subtitle)}`);
-  for (const image of slide.images) lines.push(`![](${marpImageRef(image.path)})`);
+  for (const image of slide.images) lines.push(`![](${assets.src(image.path)})`);
   const bodyStyle = bodyStyleTag(slide);
   if (bodyStyle !== undefined) lines.push('', bodyStyle, '');
   for (const bullet of slide.bullets) lines.push(`${'  '.repeat(bullet.level)}- ${asMarkdownText(bullet.text)}`);
@@ -208,7 +200,7 @@ const slideMarkdown = (slide: DeckSlide, meta: DeckMeta): string => {
 };
 
 /** Emit canonical Marp markdown so the theme's DOM mapping is deterministic. */
-export const toMarpMarkdown = (deck: Deck): string => {
+export const toMarpMarkdown = (deck: Deck, assets: ImageAssets): string => {
   const frontMatter = [
     '---',
     'marp: true',
@@ -217,6 +209,6 @@ export const toMarpMarkdown = (deck: Deck): string => {
     ...(deck.meta.author !== undefined ? [`author: ${JSON.stringify(deck.meta.author)}`] : []),
     '---',
   ];
-  const slides = deck.slides.map((slide) => slideMarkdown(slide, deck.meta));
+  const slides = deck.slides.map((slide) => slideMarkdown(slide, deck.meta, assets));
   return [frontMatter.join('\n'), slides.join('\n\n---\n\n')].join('\n\n') + '\n';
 };

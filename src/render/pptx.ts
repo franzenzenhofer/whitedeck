@@ -5,7 +5,9 @@ import type { Deck, DeckMeta, DeckSlide } from '../parse/deck.js';
 import type { ThemeLayout, ThemePlaceholder } from '../theme/types.js';
 import { layoutOf, placeholdersByRole, WHITE } from '../theme/white.js';
 import { isCustomLayout } from '../theme/scope.js';
-import { fitted, picFrame } from './geometry.js';
+import { picFrame } from './geometry.js';
+import { fileAssets, fitted } from './image-file.js';
+import { withLogoFiles } from '../theme/logo-files.js';
 import { placeCustomSlide, placeLogo } from './scope-layout.js';
 import { paintPlaced, toRuns, type CustomSlide, type Run, type ShapeOptions } from './scope-pptx.js';
 
@@ -169,10 +171,10 @@ const addColumns = (target: PptxSlide, ph: ThemePlaceholder, slide: DeckSlide): 
 
 const addSlideContent = (target: PptxSlide, slide: DeckSlide, meta: DeckMeta): void => {
   if (isCustomLayout(slide.layout)) {
-    paintPlaced(target, placeCustomSlide(slide, meta));
+    paintPlaced(target, placeCustomSlide(slide, meta, fileAssets.sizeOf));
     return;
   }
-  paintPlaced(target, placeLogo(meta));
+  paintPlaced(target, placeLogo(meta, fileAssets.sizeOf));
   const layout = layoutOf(slide.layout);
 
   const titlePh = layout.placeholders.find((p) => p.role === 'title');
@@ -262,7 +264,8 @@ const postProcess = async (pptxPath: string): Promise<void> => {
   if (changed) zip.writeZip(pptxPath);
 };
 
-export const renderPptx = async (deck: Deck, outPath: string): Promise<void> => {
+export const renderPptx = async (source: Deck, outPath: string): Promise<void> => {
+  const deck = withLogoFiles(source);
   const pptx = new PptxGenJS();
   pptx.defineLayout({
     name: 'KEYNOTE_16x9',

@@ -2,7 +2,9 @@ import AdmZip from 'adm-zip';
 import PptxGenJSImport from 'pptxgenjs';
 import { layoutOf, placeholdersByRole, WHITE } from '../theme/white.js';
 import { isCustomLayout } from '../theme/scope.js';
-import { fitted, picFrame } from './geometry.js';
+import { picFrame } from './geometry.js';
+import { fileAssets, fitted } from './image-file.js';
+import { withLogoFiles } from '../theme/logo-files.js';
 import { placeCustomSlide, placeLogo } from './scope-layout.js';
 import { paintPlaced, toRuns } from './scope-pptx.js';
 const PptxGenJS = PptxGenJSImport;
@@ -106,10 +108,10 @@ const addColumns = (target, ph, slide) => {
 };
 const addSlideContent = (target, slide, meta) => {
     if (isCustomLayout(slide.layout)) {
-        paintPlaced(target, placeCustomSlide(slide, meta));
+        paintPlaced(target, placeCustomSlide(slide, meta, fileAssets.sizeOf));
         return;
     }
-    paintPlaced(target, placeLogo(meta));
+    paintPlaced(target, placeLogo(meta, fileAssets.sizeOf));
     const layout = layoutOf(slide.layout);
     const titlePh = layout.placeholders.find((p) => p.role === 'title');
     if (titlePh && slide.title !== undefined) {
@@ -194,7 +196,8 @@ const postProcess = async (pptxPath) => {
     if (changed)
         zip.writeZip(pptxPath);
 };
-export const renderPptx = async (deck, outPath) => {
+export const renderPptx = async (source, outPath) => {
+    const deck = withLogoFiles(source);
     const pptx = new PptxGenJS();
     pptx.defineLayout({
         name: 'KEYNOTE_16x9',

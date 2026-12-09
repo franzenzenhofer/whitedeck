@@ -9,6 +9,7 @@ import { tableHtml } from './data-html.js';
 import { cellMarginsToIndents, renderPptx } from './pptx.js';
 import { placeCustomSlide } from './scope-layout.js';
 import type { PlacedTable } from './placed.js';
+import { fileAssets } from './image-file.js';
 
 /* W11 QA of the Red Bull bergwelten deck, 17 Nov 2026 (items T2 - T5): a wrapped cell stays ONE row, IS red / SHOULD
    green / answer words bold, number columns never wrap, left padding after a number column, table text never below
@@ -17,7 +18,7 @@ const deckOf = (lines: string[]) => parseDeck(['# Search Console: tasks, Nov 202
 const tableOf = (lines: string[]): PlacedTable => {
   const slide = deckOf(lines).slides[0];
   if (slide === undefined) throw new Error('no slide');
-  const t = placeCustomSlide(slide, {}).find((p) => p.kind === 'table');
+  const t = placeCustomSlide(slide, {}, fileAssets.sizeOf).find((p) => p.kind === 'table');
   if (t?.kind !== 'table') throw new Error('no table');
   return t;
 };
@@ -153,7 +154,7 @@ describe('data layout: portrait screenshot + table side by side (W11 T5, IS24 d0
     writeFileSync(png, readFileSync(join(process.cwd(), 'examples', 'scope', 'phone-js-on.png')));
     const slide = deckOf(['', `![](${png})`, '', '| | measured |', '| --- | --- |', '| IS | banner covers the first screen |', '| SHOULD | banner after the first touch |']).slides[0];
     if (slide === undefined) throw new Error('no slide');
-    const placed = placeCustomSlide(slide, {});
+    const placed = placeCustomSlide(slide, {}, fileAssets.sizeOf);
     const img = placed.find((p) => p.kind === 'image' && p.path === png);
     const table = placed.find((p) => p.kind === 'table');
     if (img?.kind !== 'image' || table?.kind !== 'table') throw new Error('missing');

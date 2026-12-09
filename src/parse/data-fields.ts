@@ -1,4 +1,4 @@
-import { builtInLogo, LOGO_IDS, logoPath } from '../theme/logos.js';
+import { builtInLogo, builtInLogoRef, LOGO_IDS } from '../theme/logos.js';
 
 /*
  * The header fields of a `data` slide and its native table. Every one of them is
@@ -50,7 +50,7 @@ const parseLogo = (item: string): DeckLogo => {
   const known = builtInLogo(ref);
   if (known !== undefined) {
     const shown = label ?? (known.kind === 'icon' ? known.label : undefined);
-    return { path: logoPath(known), ...(shown !== undefined && shown !== '' && { label: shown }) };
+    return { path: builtInLogoRef(known), ...(shown !== undefined && shown !== '' && { label: shown }) };
   }
   if (!/[./\\]/.test(ref)) {
     throw new Error(`Logos: unknown logo "${ref}". Built in: ${LOGO_IDS.join(', ')}; or give an image path`);

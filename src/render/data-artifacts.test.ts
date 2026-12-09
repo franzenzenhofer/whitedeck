@@ -5,11 +5,13 @@ import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseDeck, type Deck } from '../parse/deck.js';
+import { withLogoFiles } from '../theme/logo-files.js';
 import { inlineVisibleText } from '../parse/inline.js';
 import { ptToEmu, ptToPx } from '../theme/scope.js';
 import { toMarpMarkdown } from './marp-md.js';
 import { renderPptx } from './pptx.js';
 import { placeCustomSlide } from './scope-layout.js';
+import { fileAssets } from './image-file.js';
 
 /* P1/P3: the final artifacts of the shipped example deck, read back. Every header text
    of a data slide (headline, tags, logo labels, context, conclusion, source) and every
@@ -25,7 +27,7 @@ let previousCwd: string;
 beforeAll(async () => {
   previousCwd = process.cwd();
   process.chdir(EXAMPLES);
-  deck = parseDeck(readFileSync(DECK_PATH, 'utf8'));
+  deck = withLogoFiles(parseDeck(readFileSync(DECK_PATH, 'utf8')));
   const out = join(mkdtempSync(join(tmpdir(), 'whitedeck-data-')), 'data.pptx');
   await renderPptx(deck, out);
   zip = await JSZip.loadAsync(readFileSync(out));
@@ -59,7 +61,7 @@ describe('data layout pptx: every header text is a native text object', () => {
   it('has the headline, context, conclusion and source as text boxes at the placed position', async () => {
     for (const { slide, n } of dataSlides()) {
       const shapes = textShapes(await slideXml(n));
-      const placed = placeCustomSlide(slide, deck.meta).filter((p) => p.kind === 'text');
+      const placed = placeCustomSlide(slide, deck.meta, fileAssets.sizeOf).filter((p) => p.kind === 'text');
       for (const p of placed) {
         const shape = shapes.find((s) => s.text === inlineVisibleText(p.text));
         expect(shape, `slide ${n}: "${p.text}" is not a text object`).toBeDefined();
@@ -103,7 +105,7 @@ describe('data layout pptx: every header text is a native text object', () => {
 
   it('keeps every tag, logo and the headline on the header row, inside the slide', () => {
     for (const { slide } of dataSlides()) {
-      const placed = placeCustomSlide(slide, deck.meta);
+      const placed = placeCustomSlide(slide, deck.meta, fileAssets.sizeOf);
       for (const p of placed) {
         const r = p.kind === 'pill' || p.kind === 'text' || p.kind === 'bullets' ? p.box : p.kind === 'notes' ? p.box : p.rect;
         expect(r.x).toBeGreaterThanOrEqual(0);
@@ -125,7 +127,7 @@ describe('data layout tables: P5, both sides of the threshold', () => {
   it('fits a 10 x 4 table at 16pt or more inside the evidence band', () => {
     const slide = tableDeck(10, 'Frankfurt am Main').slides[0];
     if (slide === undefined) throw new Error('no slide');
-    const table = placeCustomSlide(slide, {}).find((p) => p.kind === 'table');
+    const table = placeCustomSlide(slide, {}, fileAssets.sizeOf).find((p) => p.kind === 'table');
     if (table?.kind !== 'table') throw new Error('no table placed');
     expect(table.sizePt).toBeGreaterThanOrEqual(16);
     expect(table.rect.y + table.rect.h).toBeLessThanOrEqual(988);
@@ -135,8 +137,8 @@ describe('data layout tables: P5, both sides of the threshold', () => {
     const tall = tableDeck(40, 'x').slides[0];
     const wide = tableDeck(2, 'a'.repeat(400)).slides[0];
     if (tall === undefined || wide === undefined) throw new Error('no slide');
-    expect(() => placeCustomSlide(tall, {})).toThrow(/split it over two slides/);
-    expect(() => placeCustomSlide(wide, {})).toThrow(/table columns do not fit .* at 24pt/);
+    expect(() => placeCustomSlide(tall, {}, fileAssets.sizeOf)).toThrow(/split it over two slides/);
+    expect(() => placeCustomSlide(wide, {}, fileAssets.sizeOf)).toThrow(/table columns do not fit .* at 24pt/);
   });
 });
 
@@ -160,7 +162,7 @@ describe('data layout context line: 36pt #333, never shrunk', () => {
   it('places a 115-character context at 36pt on two lines, with the conclusion below it', () => {
     const slide = contextDeck('x'.repeat(115)).slides[0];
     if (slide === undefined) throw new Error('no slide');
-    const texts = placeCustomSlide(slide, {}).flatMap((p) => (p.kind === 'text' ? [p] : []));
+    const texts = placeCustomSlide(slide, {}, fileAssets.sizeOf).flatMap((p) => (p.kind === 'text' ? [p] : []));
     const context = texts.find((p) => p.text === 'x'.repeat(115));
     const conclusion = texts.find((p) => p.text.startsWith('YES:'));
     expect(context?.box.sizePt).toBe(36);
@@ -170,16 +172,16 @@ describe('data layout context line: 36pt #333, never shrunk', () => {
   it('fails a context too long for two 36pt lines instead of shrinking it', () => {
     const slide = contextDeck('x'.repeat(260)).slides[0];
     if (slide === undefined) throw new Error('no slide');
-    expect(() => placeCustomSlide(slide, {})).toThrow(/context line .* does not fit/);
+    expect(() => placeCustomSlide(slide, {}, fileAssets.sizeOf)).toThrow(/context line .* does not fit/);
   });
 });
 
 describe('data layout HTML: the same geometry as the pptx', () => {
   it('paints pills and the table at the placed pixel positions', () => {
-    const md = toMarpMarkdown(deck);
+    const md = toMarpMarkdown(deck, fileAssets);
     const slide = deck.slides[2];
     if (slide === undefined) throw new Error('slide 3 missing');
-    for (const p of placeCustomSlide(slide, deck.meta)) {
+    for (const p of placeCustomSlide(slide, deck.meta, fileAssets.sizeOf)) {
       if (p.kind === 'pill') expect(md).toContain(`left:${ptToPx(p.box.x)}px;top:${ptToPx(p.box.y)}px;`);
       if (p.kind === 'table') expect(md).toContain(`left:${ptToPx(p.rect.x)}px;top:${ptToPx(p.rect.y)}px;`);
     }
