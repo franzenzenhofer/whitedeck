@@ -1,6 +1,6 @@
 ---
 name: whitedeck
-description: Use when creating presentations or slide decks that should look like native Apple Keynote (its standard white theme), when the user asks for keynote-style slides, mentions whitedeck, or needs a deck delivered as .pptx, .key, PDF, or HTML from markdown or text content.
+description: Create Keynote-style white slide decks from markdown or text, delivered as .pptx, .key, PDF or HTML via the whitedeck CLI. Use for any presentation, slides or keynote-style deck request.
 ---
 
 # whitedeck
