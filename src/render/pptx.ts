@@ -196,7 +196,7 @@ const addSlideContent = (target: PptxSlide, slide: DeckSlide, meta: DeckMeta): v
     if (bodyPh) {
       if (slide.bullets.length > 0) addBullets(target, bodyPh, slide);
       if (slide.subtitle !== undefined) {
-        target.addText(slide.subtitle, textOptions(bodyPh));
+        target.addText(toRuns(slide.subtitle, { breakLine: false }), textOptions(bodyPh));
       }
     }
   }

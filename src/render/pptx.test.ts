@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import JSZip from 'jszip';
@@ -90,6 +90,25 @@ describe('renderPptx (native editable OOXML)', () => {
     expect(right.x).toBeGreaterThan(left.x + left.cx - 1);
     expect(slide1).toContain('Before');
     expect(slide1).toContain('LCP 4.1s');
+  });
+
+  it('renders a link in a subtitle as a clickable run, never as raw markdown', async () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'whitedeck-pptx-'));
+    try {
+      const outPath = join(outDir, 'subtitle-link.pptx');
+      const md = ['<!-- _class: title -->', '', '# Video', '', '## [youtube.com/watch?v=abc](https://www.youtube.com/watch?v=abc)'];
+      await renderPptx(parseDeck(md.join('\n')), outPath);
+
+      const zip = await JSZip.loadAsync(readFileSync(outPath));
+      const slide = (await zip.file('ppt/slides/slide1.xml')?.async('string')) ?? '';
+      const rels = (await zip.file('ppt/slides/_rels/slide1.xml.rels')?.async('string')) ?? '';
+      expect(slide).toContain('<a:t>youtube.com/watch?v=abc</a:t>');
+      expect(slide).not.toContain('](https://');
+      expect(slide).toContain('hlinkClick');
+      expect(rels).toContain('https://www.youtube.com/watch?v=abc');
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
   });
 
   it('writes real text (editable), not slide images', async () => {
