@@ -151,9 +151,9 @@ export const tableHeightPt = (table: DeckTable, sizePt: number, widthPt: number)
   return colW === undefined ? Infinity : rowHeights(table, colW, sizePt).reduce((a, b) => a + b, 0);
 };
 
-/** The largest size at which the table fits `widthPt` and `maxH`; throws when none does. */
-export const fittedTableSizePt = (table: DeckTable, widthPt: number, maxH: number): number => {
-  for (let size = DATA_TABLE.sizePt; size >= DATA_TABLE.minPt; size -= 2) {
+/** The largest size from `startPt` down at which the table fits `widthPt` and `maxH`; throws when none does. */
+export const fittedTableSizePt = (table: DeckTable, widthPt: number, maxH: number, startPt: number = DATA_TABLE.sizePt): number => {
+  for (let size = startPt; size >= DATA_TABLE.minPt; size -= 2) {
     if (tableHeightPt(table, size, widthPt) <= maxH) return size;
   }
   if (widthsFor(table, widthPt, DATA_TABLE.minPt) === undefined) {
