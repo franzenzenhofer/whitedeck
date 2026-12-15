@@ -47,6 +47,7 @@ export declare const DATA_BODY: PtRect;
 export declare const DATA_IMAGE_GAP = 36;
 export declare const DATA_TABLE: {
     readonly sizePt: 32;
+    readonly maxPt: 44;
     readonly minPt: 24;
     readonly rowEm: 1.9;
     readonly lineEm: 1.15;
@@ -75,10 +76,14 @@ export declare const DATA_CHANGE: {
     readonly same: "#80868b";
     readonly sameBelow: 1;
 };
+/** Bullets start at maxPt and shrink until they fit the band; spare height then widens the gaps up to maxGapEm of
+    the text size: a slide never wastes space (Franz, 15 Dec 2026). sizePt is the size the 24pt gap is measured at. */
 export declare const DATA_BULLETS: {
     readonly sizePt: 40;
+    readonly maxPt: 72;
     readonly minPt: 24;
     readonly spaceBeforePt: 24;
+    readonly maxGapEm: 2;
     readonly indentPt: 40;
     readonly bulletSizePct: 125;
 };

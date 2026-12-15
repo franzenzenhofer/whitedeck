@@ -47,7 +47,8 @@ const imagesOverTable = (slide, band, sizeOf) => {
     if (portrait(slide, sizeOf))
         return sideBySide(slide, band, sizeOf);
     const room = band.h - MIN_IMAGE_H - DATA_TABLE.gapAbove;
-    const sizePt = fittedTableSizePt(table, band.w, slide.images.length === 0 ? band.h : room);
+    const alone = slide.images.length === 0;
+    const sizePt = fittedTableSizePt(table, band.w, alone ? band.h : room, alone ? DATA_TABLE.maxPt : DATA_TABLE.sizePt);
     if (slide.images.length === 0)
         return [placeTable(table, band, sizePt)];
     const frame = { ...band, h: band.h - tableHeightPt(table, sizePt, band.w) - DATA_TABLE.gapAbove };
@@ -58,12 +59,15 @@ const imagesOverTable = (slide, band, sizeOf) => {
 const bullets = (slide, band) => {
     const groups = slide.bullets.map((b) => ({ header: inlineVisibleText(b.text), lines: [] }));
     const widthPt = band.w - DATA_BULLETS.indentPt;
-    const box = { widthPt, heightPt: band.h, sizePt: DATA_BULLETS.sizePt, minPt: DATA_BULLETS.minPt };
-    const sizePt = fittedNotesSizePt(groups, box, DATA_BULLETS.spaceBeforePt);
-    const gap = (DATA_BULLETS.spaceBeforePt * sizePt) / DATA_BULLETS.sizePt;
-    if (notesHeightPt(groups, widthPt, sizePt, gap) > band.h) {
+    const box = { widthPt, heightPt: band.h, sizePt: DATA_BULLETS.maxPt, minPt: DATA_BULLETS.minPt };
+    const sizePt = fittedNotesSizePt(groups, box, (DATA_BULLETS.spaceBeforePt * DATA_BULLETS.maxPt) / DATA_BULLETS.sizePt);
+    const baseGap = (DATA_BULLETS.spaceBeforePt * sizePt) / DATA_BULLETS.sizePt;
+    const used = notesHeightPt(groups, widthPt, sizePt, baseGap);
+    if (used > band.h) {
         throw new Error(`${slide.bullets.length} bullets do not fit the data slide even at ${DATA_BULLETS.minPt}pt - max 5 short bullets`);
     }
+    const gaps = slide.bullets.length - 1;
+    const gap = gaps === 0 ? baseGap : Math.min(baseGap + (band.h - used) / gaps, sizePt * DATA_BULLETS.maxGapEm);
     return {
         kind: 'bullets',
         box: { ...band, sizePt, font: 'regular', color: BLACK, align: 'left', vAlign: 'top' },

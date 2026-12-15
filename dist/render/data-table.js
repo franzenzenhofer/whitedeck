@@ -136,9 +136,9 @@ export const tableHeightPt = (table, sizePt, widthPt) => {
     const colW = widthsFor(table, widthPt, sizePt);
     return colW === undefined ? Infinity : rowHeights(table, colW, sizePt).reduce((a, b) => a + b, 0);
 };
-/** The largest size at which the table fits `widthPt` and `maxH`; throws when none does. */
-export const fittedTableSizePt = (table, widthPt, maxH) => {
-    for (let size = DATA_TABLE.sizePt; size >= DATA_TABLE.minPt; size -= 2) {
+/** The largest size from `startPt` down at which the table fits `widthPt` and `maxH`; throws when none does. */
+export const fittedTableSizePt = (table, widthPt, maxH, startPt = DATA_TABLE.sizePt) => {
+    for (let size = startPt; size >= DATA_TABLE.minPt; size -= 2) {
         if (tableHeightPt(table, size, widthPt) <= maxH)
             return size;
     }

@@ -61,7 +61,7 @@ export const DATA_IMAGE_GAP = 36;
    Widths are estimated with glyphEm or the per-glyph Helvetica Neue widths, whichever is wider; bold text (header,
    answer words) is boldEm wider; a header WORD never splits (scope, score). */
 export const DATA_TABLE = {
-    sizePt: 32, minPt: 24, rowEm: 1.9, lineEm: 1.15, padLeftPt: 12, padRightPt: 24, minGapPt: 24, gapAbove: 24, glyphEm: 0.54,
+    sizePt: 32, maxPt: 44, minPt: 24, rowEm: 1.9, lineEm: 1.15, padLeftPt: 12, padRightPt: 24, minGapPt: 24, gapAbove: 24, glyphEm: 0.54,
     boldEm: 1.08,
     headerFill: '#f2f2f2', border: '#c8c8c8', borderPt: 1, color: BLACK, is: '#c5221f', should: '#188038',
 };
@@ -69,7 +69,11 @@ export const DATA_TABLE = {
 export const DATA_SIDE = { tableFrac: 0.35, gap: 36 };
 /** Change values in tables: red / green, grey below this many % or pp (Google palette). */
 export const DATA_CHANGE = { negative: '#d93025', positive: '#188038', same: '#80868b', sameBelow: 1 };
-export const DATA_BULLETS = { sizePt: 40, minPt: 24, spaceBeforePt: 24, indentPt: 40, bulletSizePct: 125 };
+/** Bullets start at maxPt and shrink until they fit the band; spare height then widens the gaps up to maxGapEm of
+    the text size: a slide never wastes space (Franz, 15 Dec 2026). sizePt is the size the 24pt gap is measured at. */
+export const DATA_BULLETS = {
+    sizePt: 40, maxPt: 72, minPt: 24, spaceBeforePt: 24, maxGapEm: 2, indentPt: 40, bulletSizePct: 125,
+};
 /** Source line; stops short of the deck logo bottom-right. */
 export const DATA_SOURCE = {
     x: MARGIN_PT, y: 1006, w: 1776, h: 44, sizePt: 20, font: 'light', color: '#666666', align: 'left', vAlign: 'middle',
